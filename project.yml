@@ -6,3 +6,9 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: JoksExe
+    info:
+      path: JoksExe/Info.plist
+    settings:
+      base:
+        SWIFT_VERSION: "5.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.joks.exe
