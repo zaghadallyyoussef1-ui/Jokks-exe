@@ -1,0 +1,19 @@
+name: JoksExe
+options:
+  bundleIdPrefix: com.joks
+targets:
+  JoksExe:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [JoksExe]
+    info:
+      properties:
+        UISupportsDocumentBrowser: true
+        CFBundleDisplayName: JOKS EXE
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.joks.exe
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
