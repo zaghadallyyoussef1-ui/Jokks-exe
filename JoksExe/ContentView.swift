@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct Game: Identifiable, Codable {
     var id = UUID()
@@ -7,9 +8,34 @@ struct Game: Identifiable, Codable {
     var fileName: String
 }
 
+struct DocumentPicker: UIViewControllerRepresentable {
+    var onPick: (URL) -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data, .item])
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    class Coordinator: NSObject, UIDocumentPickerDelegate {
+        var onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { onPick(url) }
+        }
+    }
+}
+
 struct ContentView: View {
     @State private var games: [Game] = []
-    @State private var showImporter = false
+    @State private var showPicker = false
     @State private var showAlert = false
     @State private var alertMessage = ""
     @State private var showPlayAlert = false
@@ -48,11 +74,9 @@ struct ContentView: View {
                                     Text(game.name)
                                         .foregroundColor(.white)
                                     Spacer()
-                                    Button("PLAY") {
-                                        showPlayAlert = true
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.green)
+                                    Button("PLAY") { showPlayAlert = true }
+                                        .buttonStyle(.borderedProminent)
+                                        .tint(.green)
                                 }
                                 .listRowBackground(Color(.darkGray))
                             }
@@ -64,9 +88,7 @@ struct ContentView: View {
 
                     Spacer()
 
-                    Button {
-                        showImporter = true
-                    } label: {
+                    Button { showPicker = true } label: {
                         HStack {
                             Image(systemName: "plus.circle.fill")
                             Text("استيراد لعبة .EXE")
@@ -83,33 +105,18 @@ struct ContentView: View {
             }
             .navigationBarHidden(true)
         }
-        .fileImporter(
-            isPresented: $showImporter,
-            allowedContentTypes: [UTType(filenameExtension: "exe") ?? .data, .item],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
+        .sheet(isPresented: $showPicker) {
+            DocumentPicker { url in
                 addGame(from: url)
-            case .failure(let error):
-                alertMessage = "مشكلة في اختيار الملف: \(error.localizedDescription)"
-                showAlert = true
             }
         }
         .alert("تنبيه", isPresented: $showAlert) {
             Button("تمام", role: .cancel) { }
-        } message: {
-            Text(alertMessage)
-        }
+        } message: { Text(alertMessage) }
         .alert("لسه بنركب المحرك", isPresented: $showPlayAlert) {
             Button("تمام", role: .cancel) { }
-        } message: {
-            Text("اللعبة اتضافت بنجاح، تشغيل الـ EXE بـ Wine لسه الخطوة الجاية.")
-        }
-        .onAppear {
-            loadGames()
-        }
+        } message: { Text("اللعبة اتضافت بنجاح، تشغيل الـ EXE بـ Wine لسه الخطوة الجاية.") }
+        .onAppear { loadGames() }
     }
 
     func getDocumentsDirectory() -> URL {
@@ -118,9 +125,7 @@ struct ContentView: View {
 
     func addGame(from url: URL) {
         let didStart = url.startAccessingSecurityScopedResource()
-        defer {
-            if didStart { url.stopAccessingSecurityScopedResource() }
-        }
+        defer { if didStart { url.stopAccessingSecurityScopedResource() } }
 
         let fileName = url.lastPathComponent
         let destURL = getDocumentsDirectory().appendingPathComponent(fileName)
@@ -130,7 +135,6 @@ struct ContentView: View {
                 try FileManager.default.removeItem(at: destURL)
             }
             try FileManager.default.copyItem(at: url, to: destURL)
-
             let newGame = Game(name: fileName, fileName: fileName)
             games.append(newGame)
             saveGames()
